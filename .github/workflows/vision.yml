@@ -1,0 +1,24 @@
+name: Vision correctness and benchmark
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify filter output
+        run: |
+          make test | tee checks.txt
+          if [ "$(uname -m)" = aarch64 ]; then grep 'NEON=1' checks.txt; fi
+      - name: Measure pipeline wall time
+        run: |
+          make bench | tee timings.txt
+          echo '### Pipeline timing on '$(uname -m) >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' timings.txt >> "$GITHUB_STEP_SUMMARY"
